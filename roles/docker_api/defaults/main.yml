@@ -43,6 +43,7 @@ docker_api_back_cluster_name: ""
 autoscaling_pull_token: ""
 reverse_proxy_url: "{{ undef(hint='reverse_proxy_url must be defined') }}"
 caddy_overlay_network: caddy-overlay
+caddy_internal_network: ""
 caddy_cert_file_target_path: /etc/ssl/caddy_reverse_proxy/cert.pem
 caddy_key_file_target_path: /etc/ssl/caddy_reverse_proxy/key.pem
 caddy_stream_close_delay: 4h

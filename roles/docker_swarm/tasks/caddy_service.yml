@@ -74,9 +74,9 @@
       - published_port: 443
         target_port: 443
         mode: ingress
-    networks:
-      - "{{ caddy_network }}"
-      - "{{ caddy_controller_network }}"
+    # Only the server joins the internal network: labs reach Caddy there, and the
+    # controller finds their addresses through each lab's caddy_ingress_network label.
+    networks: "{{ [caddy_network, caddy_controller_network] + ([caddy_internal_network] if caddy_internal_network | length > 0 else []) }}"
     mounts:
       - source: "{{ caddy_cert_file_source_path }}"
         target: "{{ caddy_cert_file_target_path }}"

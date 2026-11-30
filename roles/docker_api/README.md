@@ -47,6 +47,7 @@ This role should be provisioned on the Docker Swarm manager to install the `dock
 * `os_password`
 * `autoscaling_state_base_url`
 * `docker_api_back_url`, `docker_api_back_cluster_name`, `autoscaling_pull_token` (default empty): Go API 2.22 and later pull their autoscaled types from the back at startup, from `<docker_api_back_url>/internal/autoscaling/<docker_api_back_cluster_name>/compute-types`, for example `https://<public web host>/api`. The cluster name is the back's name for this cluster, and the token must equal `autoscaling_pull_token` on the web hosts (letters, digits, `-` and `_` only). Empty `docker_api_back_url`: nothing is pulled, and scale-down destroys nothing until the back pushes its list
+* `caddy_internal_network` (default empty): same value as for the `docker_swarm` role. Labs of courses that cut internet access join only this network; empty makes the Go API refuse them
 * `monolithic` (default `false`)
 
 ## Dependencies

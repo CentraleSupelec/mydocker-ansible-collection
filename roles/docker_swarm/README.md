@@ -28,6 +28,8 @@ None.
 * `registry_password` : used to push built images
 * `gpu_type` : should be defined *only* for a node with a GPU. Can be either `dedicated` or `shared`. Value is used in role `centralesupelec.mydocker.gpu-pre-docker`
 * `owner` : should be undefined for standard default Swarm nodes, and should otherwise match a technical identifier of a Compute Type in MyDocker Admin panel.
+* (default empty) `caddy_internal_network` : name of an internal overlay network (no route out) for the labs of courses that cut internet access. When set, the managers create it and the Caddy server joins it. Empty turns the feature off: the Go API refuses such labs. Set the same value for the `docker_api` role, and `no_internet_enabled: true` for the `web` role to show the course checkbox. A run of the swarm play from an older collection, such as the deploy image of a worker-provisioning cycle, detaches Caddy from the network again
+* (default `192.168.128.0/18`) `caddy_internal_network_subnet` : subnet of that network. Labs on it can still reach each other directly; the lab's own password or token is the only barrier there
 
 ## Dependencies
 

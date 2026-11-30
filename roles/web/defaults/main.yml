@@ -50,6 +50,10 @@ support_email: null
 # SaveData stopgap is explicit opt-in. Default remains OFF across deployments until an operator
 # deliberately sets save_student_work_enabled: true in inventory.
 save_student_work_enabled: false
+# Shows the course checkbox that cuts internet access. Set true only where caddy_internal_network
+# is set for the Swarm, and only once the back and Go API with noInternet are live: an older back
+# drops the field and the labs keep internet.
+no_internet_enabled: false
 # Token the Go API sends to pull its autoscaled types from the back. Empty: the back refuses every
 # pull. Same value as autoscaling_pull_token on the docker_api hosts. Letters, digits, - and _
 # only: it is written raw into a Java properties file, where \ is an escape.
