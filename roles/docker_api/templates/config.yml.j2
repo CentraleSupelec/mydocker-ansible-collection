@@ -25,6 +25,9 @@ AdminImage: "{{ admin_image }}"
 DeployImage: "{{ deploy_image }}"
 Environment: "{{ env }}"
 AutoscalingStateBaseUrl: "{{ autoscaling_state_base_url }}"
+BackUrl: {{ docker_api_back_url | to_json }}
+BackClusterName: {{ docker_api_back_cluster_name | to_json }}
+BackToken: {{ autoscaling_pull_token | to_json }}
 ScaleUpInterval: "{{ scale_up_interval }}"
 ScaleUpCooldown: "{{ scale_up_cooldown }}"
 ScaleDownInterval: "{{ scale_down_interval }}"

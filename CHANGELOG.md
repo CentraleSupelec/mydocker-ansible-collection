@@ -4,9 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.40.0
 ### Added
 - `manager_alerts` role, run by the `swarm` and `full_setup` playbooks on the swarm managers, off by default. `manager_alerts_open_labs: true` mails when a running lab serves JupyterLab, VS Code or a VNC desktop without a password or token, which hands anyone who finds the port a shell as the student. `manager_alerts_permission_denied: true` mails when a student service logs a permission error, naming student, course and image, with benign desktop dbus errors excluded. Both mail `manager_alerts_mail_to` (default `smtp_to`) through msmtp and the `smtp_*` account, and refuse to replace an existing mail transfer agent
+- `docker_api_back_url`, `docker_api_back_cluster_name` and `autoscaling_pull_token` (default empty): the Go API config gets `BackUrl`, `BackClusterName` and `BackToken`, and the back gets `autoscaling_pull_token`, so a Go API 2.22 or later loads its autoscaled types from the back at startup. Left empty, such a Go API destroys no worker on scale-down until the back pushes its list. The token takes letters, digits, `-` and `_` only (written raw into a Java properties file)
 
 ## 0.39.2
 ### Fixed
