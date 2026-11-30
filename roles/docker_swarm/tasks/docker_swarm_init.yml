@@ -176,6 +176,12 @@
   when: inventory_hostname in groups['docker_swarm_manager']
   ansible.builtin.include_tasks: caddy_controller_network.yml
 
+- name: Create caddy internal network
+  when:
+    - inventory_hostname in groups['docker_swarm_manager']
+    - caddy_internal_network | length > 0
+  ansible.builtin.include_tasks: caddy_internal_network.yml
+
 - name: Create caddy services
   when: inventory_hostname in groups['docker_swarm_manager']
   ansible.builtin.include_tasks: caddy_service.yml
