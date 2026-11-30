@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+### Added
+- `manager_alerts` role, run by the `swarm` and `full_setup` playbooks on the swarm managers, off by default. `manager_alerts_open_labs: true` mails when a running lab serves JupyterLab, VS Code or a VNC desktop without a password or token, which hands anyone who finds the port a shell as the student. `manager_alerts_permission_denied: true` mails when a student service logs a permission error, naming student, course and image, with benign desktop dbus errors excluded. Both mail `manager_alerts_mail_to` (default `smtp_to`) through msmtp and the `smtp_*` account, and refuse to replace an existing mail transfer agent
 
 ## 0.39.2
 ### Fixed

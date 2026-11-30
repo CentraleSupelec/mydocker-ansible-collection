@@ -1,0 +1,42 @@
+---
+# Both alerts are off by default. Each runs from root's cron on the swarm
+# managers and mails through the platform SMTP account (the smtp_* variables
+# the back uses).
+
+# Mail when a running lab serves JupyterLab, VS Code or a VNC desktop without
+# authentication.
+manager_alerts_open_labs: false
+# Mail when a student service logs a permission error (Permission denied,
+# EACCES, Errno 13).
+manager_alerts_permission_denied: false
+
+# Recipients, a list. Keep it to platform admins: the mails name students and
+# quote their log lines.
+manager_alerts_mail_to: "{{ smtp_to | default([]) }}"
+# Admin pages of the platform, e.g. https://mydocker.example.org/admin, for
+# links in the open-lab mail. Empty: no links.
+manager_alerts_admin_url: ""
+# Optional URL fetched after each complete open-lab scan, for a heartbeat
+# monitor (Uptime Kuma push, healthchecks.io). It usually holds a token: keep
+# it in the vault.
+manager_alerts_open_labs_push_url: ""
+manager_alerts_open_labs_minute: "*/30"
+
+# Install msmtp as the local sendmail, using smtp_server, smtp_port,
+# smtp_username, smtp_password and smtp_from. Set to false on a host that
+# already has a mail transfer agent (postfix, exim): the alerts then use its
+# mail command.
+manager_alerts_install_msmtp: true
+# Send one test mail to manager_alerts_mail_to during the run.
+manager_alerts_send_test_mail: false
+
+# Lines added to the exclusions file of the permission-denied alert; lines
+# already there are kept. Format in the script header. Desktop images ask
+# systemd services that a container does not run, and dbus logs a permission
+# error for each on every launch.
+manager_alerts_permission_denied_exclusions:
+  - 'image webtop org\.freedesktop\.login1'
+  - 'image webtop org\.freedesktop\.timedate1'
+
+manager_alerts_dir: /opt/mydocker-alerts
+manager_alerts_state_dir: /var/lib/mydocker-monitor

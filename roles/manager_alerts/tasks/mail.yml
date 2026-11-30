@@ -1,0 +1,136 @@
+---
+# The back reads the same smtp_* variables: smtp_auth false means no login, and
+# smtp_starttls false means a plain connection, not implicit TLS.
+- name: Check the SMTP account is set
+  when: manager_alerts_install_msmtp | bool
+  ansible.builtin.assert:
+    that:
+      - smtp_server | default(none) is not none
+      - smtp_from | default(none) is not none
+      - not manager_alerts_smtp_auth or smtp_username | default(none) is not none
+      - not manager_alerts_smtp_auth or smtp_password | default(none) is not none
+    fail_msg: >-
+      smtp_server and smtp_from must be set, and smtp_username and smtp_password
+      unless smtp_auth is false; or set manager_alerts_install_msmtp to false
+    quiet: true
+  vars:
+    manager_alerts_smtp_auth: "{{ smtp_auth | default('true') | string | lower == 'true' }}"
+
+# msmtp-mta conflicts with postfix, exim and the like: installing it would
+# remove a working mail setup.
+- name: Find which package provides sendmail
+  ansible.builtin.command:
+    cmd: dpkg -S /usr/sbin/sendmail
+  register: manager_alerts_sendmail_owner
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: manager_alerts_install_msmtp | bool
+
+- name: Refuse to replace an existing mail transfer agent
+  ansible.builtin.assert:
+    that: >-
+      manager_alerts_sendmail_owner.rc != 0
+      or manager_alerts_sendmail_owner.stdout.startswith('msmtp-mta')
+    fail_msg: >-
+      /usr/sbin/sendmail comes from {{ manager_alerts_sendmail_owner.stdout | default('') }};
+      set manager_alerts_install_msmtp to false to keep it, and check that it
+      delivers outside the host (Debian's default exim4 delivers locally only)
+    quiet: true
+  when: manager_alerts_install_msmtp | bool
+
+# An msmtp set up by someone else may carry other accounts: never overwrite it.
+# Files written by this role, or by the standalone alert playbook it replaces,
+# carry a "Managed by" line.
+- name: Read the existing msmtp configuration
+  ansible.builtin.slurp:
+    path: /etc/msmtprc
+  register: manager_alerts_msmtprc
+  failed_when: false
+  # The file holds the SMTP password.
+  no_log: true
+  when: manager_alerts_install_msmtp | bool
+
+- name: Refuse to replace an msmtp configuration this role did not write
+  ansible.builtin.assert:
+    that: >-
+      manager_alerts_msmtprc.content is not defined
+      or 'Managed by the centralesupelec.mydocker.manager_alerts role'
+         in (manager_alerts_msmtprc.content | b64decode)
+      or 'Managed by playbook-permission-denied-alert.yml'
+         in (manager_alerts_msmtprc.content | b64decode)
+    fail_msg: >-
+      /etc/msmtprc exists and was not written by this role; set
+      manager_alerts_install_msmtp to false to keep it
+    quiet: true
+  when: manager_alerts_install_msmtp | bool
+
+- name: Install msmtp as sendmail and the mail command
+  ansible.builtin.apt:
+    name:
+      - msmtp
+      - msmtp-mta
+      - bsd-mailx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: manager_alerts_install_msmtp | bool
+
+# Cron mails a failing script's stderr to root. msmtp has no local mailboxes, so
+# local names are sent to the alert recipients instead.
+- name: Send local mail to the alert recipients
+  ansible.builtin.copy:
+    dest: /etc/msmtp-aliases
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by the centralesupelec.mydocker.manager_alerts role.
+      default: {{ manager_alerts_mail_to | join(', ') }}
+  when: manager_alerts_install_msmtp | bool
+
+- name: Configure msmtp with the platform SMTP account
+  ansible.builtin.copy:
+    dest: /etc/msmtprc
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      # Managed by the centralesupelec.mydocker.manager_alerts role.
+      defaults
+      {% if smtp_starttls | default('true') | string | lower == 'true' %}
+      tls on
+      tls_starttls on
+      tls_trust_file /etc/ssl/certs/ca-certificates.crt
+      {% else %}
+      tls off
+      {% endif %}
+      syslog LOG_MAIL
+      aliases /etc/msmtp-aliases
+
+      account platform
+      host {{ smtp_server }}
+      port {{ smtp_port | default(587) }}
+      {% if smtp_auth | default('true') | string | lower == 'true' %}
+      auth on
+      user {{ smtp_username }}
+      password {{ smtp_password | string | to_json(ensure_ascii=False) }}
+      {% else %}
+      auth off
+      {% endif %}
+      from {{ smtp_from }}
+      # The SMTP account may only send as smtp_from: rewrite the header too.
+      set_from_header on
+
+      account default : platform
+  no_log: true
+  when: manager_alerts_install_msmtp | bool
+
+# With the host's own mail transfer agent, the alerts still need a mail command.
+- name: Install the mail command
+  ansible.builtin.apt:
+    name: bsd-mailx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: not manager_alerts_install_msmtp | bool
