@@ -37,3 +37,11 @@
   hosts: web
   roles:
     - centralesupelec.mydocker.web
+
+# Off unless manager_alerts_open_labs or manager_alerts_permission_denied is
+# true. Last, so a mail setup the role refuses does not stop the install.
+- name: Install the manager alerts
+  hosts: docker_swarm_manager
+  roles:
+    - centralesupelec.mydocker.manager_alerts
+  become: true

@@ -1,0 +1,67 @@
+---
+- name: Install the alerts
+  when: manager_alerts_open_labs | bool or manager_alerts_permission_denied | bool
+  block:
+    - name: Check the recipients
+      ansible.builtin.assert:
+        that:
+          - manager_alerts_mail_to is not string
+          - manager_alerts_mail_to | length > 0
+        fail_msg: manager_alerts_mail_to (default smtp_to) must be a list of at least one address
+        quiet: true
+
+    - name: Set up mail
+      ansible.builtin.include_tasks: mail.yml
+
+    - name: Install the tools the alerts use
+      ansible.builtin.apt:
+        name:
+          - curl
+          - jq
+          - python3
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create the alert directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      loop:
+        - "{{ manager_alerts_dir }}"
+        - "{{ manager_alerts_state_dir }}"
+
+    # The scripts read it from their own directory.
+    - name: Write the alert settings
+      ansible.builtin.copy:
+        dest: "{{ manager_alerts_dir }}/alerts.env"
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          # Managed by the centralesupelec.mydocker.manager_alerts role.
+          ALERT_EMAIL={{ manager_alerts_mail_to | join(' ') | quote }}
+          ADMIN_URL={{ manager_alerts_admin_url | quote }}
+          PUSH_URL={{ manager_alerts_open_labs_push_url | quote }}
+          STATE_DIR={{ manager_alerts_state_dir | quote }}
+      no_log: true
+
+    - name: Send a test mail
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail &&
+          echo "Test from the manager_alerts role on $(hostname)."
+          | mail -s "TEST: MyDocker alert mail path on $(hostname)"
+          {{ manager_alerts_mail_to | map('quote') | join(' ') }}
+        executable: /bin/bash
+      when: manager_alerts_send_test_mail | bool
+      changed_when: true
+
+- name: Open-lab alert
+  ansible.builtin.include_tasks: open_labs.yml
+
+- name: Permission-denied alert
+  ansible.builtin.include_tasks: permission_denied.yml

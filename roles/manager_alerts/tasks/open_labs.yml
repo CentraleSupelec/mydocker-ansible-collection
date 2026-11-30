@@ -1,0 +1,22 @@
+---
+- name: Install the open-lab alert scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ manager_alerts_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - alert_on_open_labs.sh
+    - rfb_security_types.py
+  when: manager_alerts_open_labs | bool
+
+# Turning the alert off removes the cron line; the scripts stay and do nothing.
+# A line installed by hand under another name is never touched.
+- name: Run the open-lab alert from cron
+  ansible.builtin.cron:
+    name: mydocker open-lab alert
+    user: root
+    minute: "{{ manager_alerts_open_labs_minute }}"
+    job: "{{ manager_alerts_dir }}/alert_on_open_labs.sh >/dev/null"
+    state: "{{ 'present' if manager_alerts_open_labs | bool else 'absent' }}"
