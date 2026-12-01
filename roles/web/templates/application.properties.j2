@@ -5,6 +5,9 @@ app.cas.rscUrl={{ cas_base_url }}/p3/serviceValidate
 app.cas.service=https://{{ public_web_url }}/loginAccept
 
 autoscaling_pull_token={{ autoscaling_pull_token }}
+{% if web_lab_auth_secret %}
+app.labAuth.secret={{ web_lab_auth_secret }}
+{% endif %}
 
 app.testConnectionScheduler.errorCodes={{ test_connection_error_codes }}
 app.testConnectionScheduler.disableSslValidation={{ test_connection_disable_ssl_validation | to_json }}
