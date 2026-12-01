@@ -47,7 +47,7 @@ This role should be provisioned on the Docker Swarm manager to install the `dock
 * `os_password`
 * `autoscaling_state_base_url`
 * `docker_api_back_url`, `docker_api_back_cluster_name`, `autoscaling_pull_token` (default empty): Go API 2.22 and later pull their autoscaled types from the back at startup, from `<docker_api_back_url>/internal/autoscaling/<docker_api_back_cluster_name>/compute-types`, for example `https://<public web host>/api`. The cluster name is the back's name for this cluster, and the token must equal `autoscaling_pull_token` on the web hosts (letters, digits, `-` and `_` only). Empty `docker_api_back_url`: nothing is pulled, and scale-down destroys nothing until the back pushes its list
-* `caddy_internal_network` (default empty): same value as for the `docker_swarm` role. Labs of courses that cut internet access join only this network; empty makes the Go API refuse them
+* `exam_network_pool_size` (default `0`) and `exam_network_pool_subnet` (default `192.168.128.0/18`): same values as for the `docker_swarm` role. Above 0, the Go API config gets `ExamNetworkPoolSubnet` and each lab of a course that cuts internet access joins a free exam network of the pool; at 0 the Go API refuses such labs
 * `monolithic` (default `false`)
 
 ## Dependencies

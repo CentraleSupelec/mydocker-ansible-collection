@@ -6,8 +6,8 @@ this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2
 
 ## Unreleased
 ### Added
-- `caddy_internal_network` (default empty, off) and `caddy_internal_network_subnet` (default `192.168.128.0/18`): the managers create an internal overlay network, the Caddy server joins it, and the Go API config gets `CaddyInternalNetwork`, for the labs of courses that cut internet access. Needs Go API with `CaddyInternalNetwork`. A run of the swarm play from an older collection detaches Caddy from it again
-- `no_internet_enabled` (default `false`) in `config.js`: shows the course checkbox that cuts internet access. Set it only where `caddy_internal_network` is set, and only once the back and Go API with `noInternet` are live: an older back drops the field and the labs keep internet. Needs front with that checkbox
+- `exam_network_pool_size` (default `0`, off), `exam_network_pool_subnet` (default `192.168.128.0/18`) and `exam_network_pool_prefix` (default `mydocker-exam`): one manager creates that many internal /28 overlays labelled `mydocker_exam_pool`, the Caddy server joins all of them, and the Go API config gets `ExamNetworkPoolSubnet`, so each lab of a course that cuts internet access gets its own network and reaches neither the internet nor another lab. The pool only grows: the play fails if labelled exam networks exist beyond the size, 0 included. The play also fails while `caddy_internal_network` is set or a `caddy-internal` network exists (single network of the first no-internet version, same default range); the message gives the manual removal. Changing the size restarts Caddy (about 30 s for 200 networks). Needs Go API with `ExamNetworkPoolSubnet`. A run of the swarm play from an older collection detaches Caddy from them again
+- `no_internet_enabled` (default `false`) in `config.js`: shows the course checkbox that cuts internet access. Set it only where `exam_network_pool_size` is above 0, and only once the back and Go API with `noInternet` are live: an older back drops the field and the labs keep internet. Needs front with that checkbox
 
 ## 0.40.0
 ### Added

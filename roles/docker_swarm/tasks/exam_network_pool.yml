@@ -1,0 +1,73 @@
+---
+# One internal /28 overlay per exam lab, carved from exam_network_pool_subnet. The Go API leases
+# them by label; the Caddy server joins all of them. Run once for the Swarm: two managers creating
+# the same name at once would make two networks share it, and the Go API skips such a name.
+- name: Check the exam network pool settings
+  ansible.builtin.assert:
+    that:
+      - exam_network_pool_subnet | ansible.utils.ipv4 is string
+      - exam_network_pool_subnet | ansible.utils.ipaddr('prefix') | int <= 28
+      - exam_network_pool_size | int <= 2 ** (28 - exam_network_pool_subnet | ansible.utils.ipaddr('prefix') | int)
+    fail_msg: >-
+      exam_network_pool_subnet must be an IPv4 range of /28 or wider, and exam_network_pool_size
+      at most the number of /28 it holds.
+    quiet: true
+  run_once: true
+
+# The single internal network of the first no-internet version used the same default range, so
+# the first pool network would overlap it.
+- name: Look for the network of the first no-internet version
+  community.docker.docker_network_info:
+    name: "{{ caddy_internal_network | default('caddy-internal', true) }}"
+  register: docker_swarm_v1_internal_network
+  run_once: true
+
+- name: Refuse to run while that network or its setting remain
+  ansible.builtin.assert:
+    that:
+      - caddy_internal_network | default('') | length == 0
+      - not docker_swarm_v1_internal_network.exists
+    fail_msg: >-
+      Remove caddy_internal_network from the inventory. Then, once no no-internet lab runs, detach
+      Caddy and drop the network by hand:
+      docker service update --network-rm {{ caddy_internal_network | default('caddy-internal', true) }} caddy_server;
+      docker network rm {{ caddy_internal_network | default('caddy-internal', true) }}. Rerun.
+    quiet: true
+  run_once: true
+
+- name: List the existing exam networks
+  community.docker.docker_host_info:
+    networks: true
+    networks_filters:
+      label: mydocker_exam_pool
+  register: docker_swarm_exam_networks
+  run_once: true
+
+# Caddy joins only the first exam_network_pool_size networks, while the Go API leases any labelled
+# one: a lab on a network Caddy left would be unreachable.
+- name: Refuse to shrink the exam network pool
+  ansible.builtin.assert:
+    that:
+      - docker_swarm_exam_networks.networks | map(attribute='Name') | difference(exam_network_pool_names) | length == 0
+    fail_msg: >-
+      These exam networks are outside the configured pool:
+      {{ docker_swarm_exam_networks.networks | map(attribute='Name') | difference(exam_network_pool_names) | join(', ') }}.
+      The pool only grows. Raise exam_network_pool_size back, or remove those networks by hand
+      once no lab uses them, then rerun.
+    quiet: true
+  run_once: true
+
+- name: Create the missing exam networks
+  community.docker.docker_network:
+    name: "{{ exam_network_pool_prefix }}-{{ item }}"
+    driver: overlay
+    internal: true
+    attachable: true
+    labels:
+      mydocker_exam_pool: "true"
+    ipam_config:
+      - subnet: "{{ exam_network_pool_subnet | ansible.utils.ipsubnet(28, item) }}"
+        gateway: "{{ exam_network_pool_subnet | ansible.utils.ipsubnet(28, item) | ansible.utils.ipaddr('next_usable') }}"
+  loop: "{{ range(exam_network_pool_size | int) | list }}"
+  when: (exam_network_pool_prefix ~ '-' ~ item) not in (docker_swarm_exam_networks.networks | map(attribute='Name'))
+  run_once: true
