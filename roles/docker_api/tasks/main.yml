@@ -1,4 +1,12 @@
 ---
+# The Go API stops at startup on an invalid CaddyLabAuthUrl, and then no lab of any course starts.
+- name: Check caddy_lab_auth_url
+  ansible.builtin.assert:
+    that:
+      - caddy_lab_auth_url is string
+      - caddy_lab_auth_url == "" or caddy_lab_auth_url is match('^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9._~/-]+\Z')
+    fail_msg: "caddy_lab_auth_url must be empty or https://<public web host>/api/lab-auth (HTTPS, a path, no query)"
+
 - name: Install unzip for the release archive
   ansible.builtin.apt:
     name: unzip
