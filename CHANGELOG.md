@@ -7,6 +7,9 @@ this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2
 ## Unreleased
 ### Added
 - `web` writes `go.app.fanout-deadline` from `web_go_fanout_deadline` (default `5s`): how long one cluster gets to answer the calls made to every cluster (connected users per course, active courses per user) before it is skipped. Clusters are asked one after the other. A back without the setting ignores it
+- `exam_network_pool_size` (default `0`, off), `exam_network_pool_subnet` (default `192.168.128.0/18`) and `exam_network_pool_prefix` (default `mydocker-exam`): one manager creates that many internal /28 overlays labelled `mydocker_exam_pool`, the Caddy server joins all of them, and the Go API config gets `ExamNetworkPoolSubnet`, so each lab of a course that cuts internet access gets its own network and reaches neither the internet nor another lab. The pool only grows: the play fails if labelled exam networks exist beyond the size, 0 included. The play also fails while `caddy_internal_network` is set or a `caddy-internal` network exists (single network of the first no-internet version, same default range); the message gives the manual removal. Changing the size restarts Caddy (about 30 s for 200 networks). Needs Go API with `ExamNetworkPoolSubnet`. A run of the swarm play from an older collection detaches Caddy from them again
+### Changed
+- `no_internet_enabled` (0.41.0): set it only where `exam_network_pool_size` is above 0 (instead of where `caddy_internal_network` is set), and only once the back and Go API with `noInternet` are live
 
 ## 0.41.0
 ### Added
