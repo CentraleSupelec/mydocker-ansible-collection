@@ -17,6 +17,11 @@ web_letsencrypt_email: "{{ undef(hint='web_letsencrypt_email must be defined') }
 web_url: "{{ undef(hint='web_url must be defined') }}"
 public_web_url: "{{ web_url }}"
 documentation_url: ~
+# Public names to redirect, keyed by the X-Forwarded-Host value a front proxy sends, valued by the
+# target base URL without a trailing slash. Each gets a 302 to the target plus the request path and
+# query, on 443 only. Keys are lowercase host names, matched exactly.
+# Example: {"old.example.org": "https://new.example.org"}
+web_forwarded_host_redirects: {}
 back_version: "{{ undef(hint='back_version must be defined') }}"
 front_version: "{{ undef(hint='front_version must be defined') }}"
 web_back_location: /usr/local/thuv/

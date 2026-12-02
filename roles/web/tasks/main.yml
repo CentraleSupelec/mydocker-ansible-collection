@@ -237,6 +237,22 @@
   when: is_nginx_not_configured is succeeded
   tags: nginx_install
 
+# The map is written raw into nginx, and a bad config stops nginx at the restart below.
+- name: Check web_forwarded_host_redirects
+  ansible.builtin.assert:
+    that:
+      - web_forwarded_host_redirects | default({}, true) is mapping
+      - web_forwarded_host_redirects | default({}, true) | dict2items | map(attribute='key')
+        | reject('match', '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\Z')
+        | list | length == 0
+      - web_forwarded_host_redirects | default({}, true) | dict2items | map(attribute='value')
+        | reject('match', '^https?://[A-Za-z0-9.-]+(:[0-9]+)?\Z') | list | length == 0
+    fail_msg: >-
+      web_forwarded_host_redirects must map lowercase host names to base URLs such as
+      https://new.example.org (no path, no trailing slash)
+    quiet: true
+  tags: nginx_install
+
 - name: Install nginx site for specified site
   ansible.builtin.template:
     src: templates/nginx-https.j2

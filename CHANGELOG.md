@@ -7,6 +7,7 @@ this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2
 ## Unreleased
 ### Added
 - `caddy_internal_network` (default empty, off) and `caddy_internal_network_subnet` (default `192.168.128.0/18`): the managers create an internal overlay network, the Caddy server joins it, and the Go API config gets `CaddyInternalNetwork`, for the labs of courses that cut internet access. Needs Go API with `CaddyInternalNetwork`. A run of the swarm play from an older collection detaches Caddy from it again
+- `web_forwarded_host_redirects` (default empty) in the `web` role: maps an `X-Forwarded-Host` value to a target base URL, and nginx answers 302 to the target plus the request path and query. The play stops before writing the nginx site when a key is not a lowercase host name or a value is not a bare `http(s)://host[:port]` URL. For a public name served through a front proxy that sends the same `Host` for every name. Needs a proxy that forwards the requested name in `X-Forwarded-Host`
 - `no_internet_enabled` (default `false`) in `config.js`: shows the course checkbox that cuts internet access. Set it only where `caddy_internal_network` is set, and only once the back and Go API with `noInternet` are live: an older back drops the field and the labs keep internet. Needs front with that checkbox
 
 ## 0.40.0
