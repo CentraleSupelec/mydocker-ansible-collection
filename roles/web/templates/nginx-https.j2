@@ -13,6 +13,17 @@ server {
 	# security
 	include nginxconfig.io/security.conf;
 
+{# 302, not 307: on a 302 browsers turn a POST into a GET and drop the body. No form or LTI launch
+   (an LTI launch is a POST) targets a redirected name today; when one does, switch to 307, which
+   keeps the method and the body. Not 301 or 308: browsers cache those, so the redirect could not
+   be withdrawn. The match is exact on the bare lowercase name, and only on 443: the port 80
+   servers below send every name to web_url. #}
+{% for forwarded_host, target in web_forwarded_host_redirects | default({}, true) | dictsort %}
+	if ($http_x_forwarded_host = "{{ forwarded_host }}") {
+		return 302 {{ target }}$request_uri;
+	}
+
+{% endfor %}
 	{% if documentation_url %}
 	location /documentation {
 		return 302 {{ documentation_url }};
