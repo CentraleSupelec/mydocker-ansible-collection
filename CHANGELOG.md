@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.41.0
 ### Added
 - `caddy_internal_network` (default empty, off) and `caddy_internal_network_subnet` (default `192.168.128.0/18`): the managers create an internal overlay network, the Caddy server joins it, and the Go API config gets `CaddyInternalNetwork`, for the labs of courses that cut internet access. Needs Go API with `CaddyInternalNetwork`. A run of the swarm play from an older collection detaches Caddy from it again
 - `no_internet_enabled` (default `false`) in `config.js`: shows the course checkbox that cuts internet access. Set it only where `caddy_internal_network` is set, and only once the back and Go API with `noInternet` are live: an older back drops the field and the labs keep internet. Needs front with that checkbox
