@@ -1,0 +1,27 @@
+---
+- name: Compare the renewed gRPC certificate with the installed identity key
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.python.executable | default('/usr/bin/python3') }}"
+      - -c
+      - |
+        import subprocess
+        import sys
+
+        certificate = subprocess.check_output(['openssl', 'x509', '-pubkey', '-noout'], input=sys.stdin.buffer.read())
+        private_key = subprocess.check_output(['openssl', 'pkey', '-pubout', '-passin', 'pass:', '-in', sys.argv[1]])
+        sys.exit(certificate != private_key)
+      - "{{ grpc_retained_key_path }}"
+    stdin: "{{ grpc_renewed_certificate }}"
+  register: grpc_retained_key_check
+  no_log: true
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+
+- name: Require the renewed gRPC certificate to match the installed identity key
+  ansible.builtin.assert:
+    that: grpc_retained_key_check.rc | default(1) == 0
+    fail_msg: "On {{ inventory_hostname }}, the renewed gRPC certificate could not be matched to the installed identity key at {{ grpc_retained_key_path }}."
+    quiet: true

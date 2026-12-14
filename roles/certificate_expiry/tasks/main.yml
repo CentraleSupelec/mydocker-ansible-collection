@@ -1,0 +1,43 @@
+---
+- name: Validate certificate expiry thresholds
+  ansible.builtin.assert:
+    that:
+      - certificate_expiry_fail_days | string is match('^[0-9]+$')
+      - certificate_expiry_warn_days | string is match('^[0-9]+$')
+      - certificate_expiry_warn_days | int >= certificate_expiry_fail_days | int
+    fail_msg: Certificate expiry thresholds must be non-negative days with the warning threshold at least the failure threshold.
+    quiet: true
+
+- name: Read certificate expiry dates
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.python.executable | default('/usr/bin/python3') }}"
+      - -c
+      - "{{ lookup('ansible.builtin.file', role_path ~ '/files/check_expiry.py') }}"
+      - "{{ inventory_hostname }}"
+      - "{{ certificate_expiry_fail_days }}"
+      - "{{ certificate_expiry_warn_days }}"
+    stdin: "{{ certificate_expiry_files | to_json }}"
+  register: certificate_expiry_probe
+  no_log: true
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+
+- name: Report expiry probe errors
+  ansible.builtin.assert:
+    that: certificate_expiry_probe.rc | default(1) == 0
+    fail_msg: "Could not run the certificate expiry check on {{ inventory_hostname }}. Verify Python and OpenSSL are available."
+    quiet: true
+
+- name: Warn about certificates due for renewal
+  ansible.builtin.debug:
+    msg: "{{ item }}"
+  loop: "{{ (certificate_expiry_probe.stdout | from_json).warnings }}"
+
+- name: Reject certificates that expire too soon or cannot be read
+  ansible.builtin.assert:
+    that: (certificate_expiry_probe.stdout | from_json).errors | length == 0
+    fail_msg: "{{ (certificate_expiry_probe.stdout | from_json).errors | join('\n') }}"
+    quiet: true

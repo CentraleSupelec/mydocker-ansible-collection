@@ -1,4 +1,25 @@
 ---
+- name: Check the web backend gRPC certificate expiry
+  ansible.builtin.import_role:
+    name: centralesupelec.mydocker.certificate_expiry
+  vars:
+    certificate_expiry_files:
+      - path: "{{ web_back_config_location }}/tls/client.crt"
+        pem: "{{ web_back_tls_client_certificate }}"
+      - path: "{{ web_back_config_location }}/tls/ca.crt"
+        pem: "{{ web_back_tls_ca }}"
+  tags: [certificate_expiry, grpc_certificates]
+
+- name: Check that the renewed gRPC client certificate keeps the existing key
+  ansible.builtin.import_role:
+    name: centralesupelec.mydocker.certificate_expiry
+    tasks_from: retained_key
+  vars:
+    grpc_retained_key_path: "{{ web_back_config_location }}/tls/client.key"
+    grpc_renewed_certificate: "{{ web_back_tls_client_certificate }}"
+  when: "'grpc_certificates' in ansible_run_tags"
+  tags: grpc_certificates
+
 - name: Install basic utilities
   ansible.builtin.apt:
     name:
@@ -422,6 +443,16 @@
   vars:
     variable: "{{ web_back_tls_client_certificate }}"
   become: true
+  tags: grpc_certificates
+
+- name: Signal renewed gRPC client identity to the running backend
+  ansible.builtin.file:
+    path: "{{ web_back_config_location }}/tls/client.key"
+    modification_time: now
+    state: file
+  when: "'grpc_certificates' in ansible_run_tags"
+  become: true
+  tags: grpc_certificates
 
 - name: Add CA certificate that signed the client certificate
   ansible.builtin.template:
@@ -431,6 +462,7 @@
   vars:
     variable: "{{ web_back_tls_ca }}"
   become: true
+  tags: grpc_certificates
 
 - name: Ensure correct permissions
   ansible.builtin.file:
