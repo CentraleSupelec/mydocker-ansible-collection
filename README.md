@@ -81,6 +81,12 @@ ansible-playbook -i inventories/myenv/hosts centralesupelec.mydocker.full_setup
 
 [//]: # (Todo: create the repository for the template)
 
+### Certificate expiry and renewal
+
+Deployments check the reverse proxy certificate on each Caddy host and the gRPC certificates and CA bundles configured for the web backend and Docker API. Checks run on the managed hosts with OpenSSL. A certificate with fewer than 14 days remaining fails the deploy. A certificate with fewer than 60 days remaining emits a warning. Set `certificate_expiry_fail_days` and `certificate_expiry_warn_days` in platform inventory to change the thresholds. Run with `--skip-tags certificate_expiry` to bypass the expiry check explicitly.
+
+After both services are running releases that reload gRPC TLS files, use the `grpc_certificates` tag with the web playbook to deploy just the configured gRPC leaf certificates and CA bundles. This tag checks that each leaf matches its installed private key. The web backend's reload requires an unencrypted PKCS#8 key in `web_back_tls_client_key`. Older supported formats continue to load at startup. To change CAs, install a bundle containing both CAs on every peer, verify the overlap, deploy the new leaves for the existing keys, and remove the old CA only after every peer has switched. Existing TLS connections finish on their negotiated credentials.
+
 ### Make the first user an admin
 
 1. First, visit the new website https://mydocker.mydomain.com (directly or through Moodle) to create your account in the DB

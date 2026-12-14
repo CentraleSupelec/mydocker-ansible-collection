@@ -38,6 +38,17 @@
   delegate_to: "{{ manager }}"
   loop: "{{ labels }}"
 
+- name: Check the reverse proxy certificate expiry
+  ansible.builtin.import_role:
+    name: centralesupelec.mydocker.certificate_expiry
+  vars:
+    certificate_expiry_files:
+      - path: "{{ hostvars[manager].caddy_cert_file_source_path }}"
+        allow_missing: true
+  when: caddy_server | default(false) | bool
+  any_errors_fatal: true
+  tags: certificate_expiry
+
 # Caddy rejects its whole configuration when the certificate and the key are not
 # a pair: it keeps running but serves nothing on 443, and the play would still
 # end green. Check them on every proxy host before the node is labelled and

@@ -1,4 +1,25 @@
 ---
+- name: Check the Docker API gRPC certificate expiry
+  ansible.builtin.import_role:
+    name: centralesupelec.mydocker.certificate_expiry
+  vars:
+    certificate_expiry_files:
+      - path: /etc/docker-api/server.cert
+        pem: "{{ grpc_server_cert }}"
+      - path: /etc/docker-api/ca.cert
+        pem: "{{ grpc_ca }}"
+  tags: [certificate_expiry, grpc_certificates]
+
+- name: Check that the renewed gRPC server certificate keeps the existing key
+  ansible.builtin.import_role:
+    name: centralesupelec.mydocker.certificate_expiry
+    tasks_from: retained_key
+  vars:
+    grpc_retained_key_path: /etc/docker-api/server.key
+    grpc_renewed_certificate: "{{ grpc_server_cert }}"
+  when: "'grpc_certificates' in ansible_run_tags"
+  tags: grpc_certificates
+
 - name: Install unzip for the release archive
   ansible.builtin.apt:
     name: unzip
@@ -78,6 +99,7 @@
     content: "{{ grpc_server_cert }}"
     dest: "/etc/docker-api/server.cert"
   become: true
+  tags: grpc_certificates
 
 - name: Add private key for grpc
   ansible.builtin.copy:
@@ -90,6 +112,7 @@
     content: "{{ grpc_ca }}"
     dest: "/etc/docker-api/ca.cert"
   become: true
+  tags: grpc_certificates
 
 - name: Enable and start Thuv docker API service
   ansible.builtin.systemd:

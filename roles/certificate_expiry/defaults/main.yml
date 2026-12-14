@@ -1,0 +1,3 @@
+---
+certificate_expiry_fail_days: 14
+certificate_expiry_warn_days: 60
