@@ -12,6 +12,8 @@ this project does NOT adhere to [Semantic Versioning](https://semver.org/spec/v2
 - `web_lab_auth_secret` (default empty) on the web hosts: the back signs the owner cookie of those labs with it (`app.labAuth.secret`); empty derives the key from `web_jwt_secret`. Changing it, or `web_jwt_secret` while it is empty, logs students out of their open no-internet labs until they reopen them. Letters, digits, `-` and `_` only (written raw into a Java properties file)
 ### Changed
 - `no_internet_enabled` (0.41.0): set it only where `exam_network_pool_size` is above 0 and `caddy_lab_auth_url` is set on the docker_api hosts (instead of where `caddy_internal_network` is set), and only once the back and Go API with `noInternet` are live
+### Removed
+- `caddy_internal_network` and `caddy_internal_network_subnet` (0.41.0), replaced by the exam network pool (`exam_network_pool_size`, `exam_network_pool_subnet`, `exam_network_pool_prefix`). The play fails while `caddy_internal_network` is set or a `caddy-internal` network exists, and its message gives the manual removal; `caddy_internal_network_subnet` is ignored, remove it from the inventory
 
 ## 0.41.0
 ### Added
